@@ -1,0 +1,261 @@
+<?ggf
+/*
+	Create the form in the HTML dialog box
+*/
+	form.addLineEdit("htmltitle","HTML Page Title",0,"$(upt)");
+	form.addCheckBox("parseanchor","Direct node access",true);
+	form.addLine();
+	form.addFileNameInput("css","Include external CSS file","Cascading Style Sheet","Style Sheet (*.css)");
+	form.addLine();
+	form.addCheckBox("jsxml","Embedded XML",false);
+	form.addCheckBox("fitcover","Ignore safe area",false);
+	form.addCheckBox("cachebust","Add Cache buster query parameter",true);
+
+	// define possible output formats
+	form.addOutputFormat("HTML (.html)","html");
+	form.addOutputFormat("HTML (.htm)","htm");
+?>
+<?ggs
+	function boolFormValue(id,def) {
+		if (!formvalue.hasOwnProperty(id)) return def;
+		var v=formvalue[id];
+		if (typeof v==="string") return v==="true";
+		return !!v;
+	} 
+	var configobj={ version: 1.0, type: 'panorama', external:{ js:[], css:[] }, skin:{},vrskin:{}, player: {} };
+	var flagGGInfo=true;
+	var flagParseAnchor=boolFormValue("parseanchor");
+	var d=new Date();
+	var flagCacheBust=boolFormValue("cachebust");
+	var flagJsxml=boolFormValue("jsxml");
+	var htmlTitle=formvalue.hasOwnProperty("htmltitle")?formvalue["htmltitle"]:"$(upt)";
+	var tsCacheBust=Date.now() % 100000000;
+	var cacheBust=flagCacheBust?"ts=" + tsCacheBust:"";
+	var qCacheBust=flagCacheBust?"?" + cacheBust:"";
+	configobj.creationdate=d.toISOString();
+	configobj.configuration=outputfile;
+	configobj.player.js='pano2vr_player.js';
+
+	if (flagGGInfo) {
+		document.addPreviewImage("preview.jpg",output.windowWidth,output.windowHeight);
+		configobj.preview={ img:'preview.jpg', width: output.windowWidth,height: output.windowHeight };
+	}
+
+	function writeUserdata(v)
+	{
+		var s;
+		s=document.expandVariables(v);
+		document.write(document.encode(document.removeTags(s),true));
+	}
+?>
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html;charset=UTF-8" />
+		<title><?ggs document.write(document.encode(document.removeTags(document.expandVariables(htmlTitle)))); ?></title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0<?ggs if (boolFormValue("fitcover")) document.write(", viewport-fit=cover"); ?>" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+		<meta property="og:title" content="<?ggs document.write(document.encode(document.removeTags(document.expandVariables(htmlTitle)))); ?>">
+		<meta property="og:description" content="<?ggs document.write(document.encode(document.removeTags(document.expandVariables('$(upd)')))); ?>">
+		<meta name="mobile-web-app-capable" content="yes" />
+<?ggs
+	if (flagGGInfo) {
+?>
+		<meta property="og:image" content="preview.jpg">
+<?ggs
+	}
+?>
+		<style type="text/css" title="Default">
+			/* fullscreen */
+			html {
+				height:100%;
+			}
+			body {
+				height:100%;
+				margin: 0px;
+				background: black;
+				color: white;
+				overflow:hidden; /* disable scrollbars */
+				-webkit-tap-highlight-color: rgba(0, 0, 0, 0); /* remove highlight on tab for iOS/Android */
+			}
+			/* fix for scroll bars on webkit & >=Mac OS X Lion */
+			::-webkit-scrollbar {
+				background-color: rgba(0,0,0,0.5);
+				width: 0.75em;
+				height: 0.75em;
+			}
+			::-webkit-scrollbar-thumb {
+				background-color:  rgba(255,255,255,0.5);
+			}
+<?ggs
+	if (boolFormValue("fitcover")) {
+?>
+			@supports(padding:max(0px)) { env() }
+<?ggs
+	}
+?>
+		</style>
+<?ggs
+	if ((formvalue['css']) && (formvalue['css']!='')) {
+		document.addfile(document.expandFilename(formvalue["css"]),"styles.css");
+		document.writeln('\t\t<link href="styles.css' + qCacheBust + '" rel="stylesheet">');
+	}
+?>
+	</head>
+	<body>
+<!-- - - - - - - 8<- - - - - - cut here - - - - - 8<- - - - - - - -->
+		<script type="text/javascript" src="pano2vr_player.js<?ggs document.write(qCacheBust); ?>">
+		</script>
+<?ggs
+	if (typeof outputskinfile === 'undefined') {
+		outputskinfile = "skin.js";
+	}
+	if (outputskinfile!="") {
+		configobj.skin.js=document.expandVariables(outputskinfile);
+		document.addfile(document.expandOutputFilename(configobj.skin.js));
+?>
+		<script type="text/javascript" src="<?ggs document.write(configobj.skin.js+qCacheBust); ?>">
+		</script>
+<?ggs
+	}
+	if (outputvrskinfile) {
+		configobj.vrskin.js=outputvrskinfile;
+		document.addfile(document.expandOutputFilename(outputvrskinfile));
+?>
+		<script type="text/javascript" src="<?ggs document.write(outputvrskinfile+qCacheBust); ?>">
+		</script>
+<?ggs } ?>
+
+<?ggs
+	for(var key in formvalue["_gg_external_css"]) {
+		configobj.external.css.push(formvalue["_gg_external_css"][key]);
+		document.writeln('\t\t<link rel="stylesheet" href="' + formvalue["_gg_external_css"][key] + '"/>');
+	} ?>
+
+<?ggs
+	for(var key in formvalue["_gg_external_js"]) {
+		configobj.external.js.push(formvalue["_gg_external_js"][key]);
+		document.writeln('\t\t<script src="' + formvalue["_gg_external_js"][key] + '"></script>');
+	} ?>
+
+		<div id="container" style="width:100%;height:100%;overflow:hidden;">
+		<br>Loading...<br><br>
+		</div>
+		<script type="text/javascript">
+<?ggs if (flagParseAnchor) {  ?>
+		function parseParams(paramsString, params) {
+			paramsString = paramsString.substring(1);
+			var firstSeparatorPos = paramsString.indexOf(",");
+			if (firstSeparatorPos != -1) {
+				params.startNode = paramsString.slice(0, firstSeparatorPos);
+				var viewingParamsString = paramsString.slice(firstSeparatorPos + 1);
+				var viewingParams = viewingParamsString.split(",");
+				if (viewingParams.length >= 3) {
+					var startView = {};
+					startView["pan"] = viewingParams[0];
+					startView["tilt"] = viewingParams[1];
+					startView["fov"] = viewingParams[2];
+					if (viewingParams.length >= 4) {
+						startView["projection"] = viewingParams[3];
+					}
+					params.startView = startView;
+				}
+			} else {
+				params.startNode = paramsString;
+				params.startView = "";
+			}
+		}
+		var params = {};
+		parseParams(document.location.hash, params);
+		var startNode = params.startNode;
+		var startView = params.startView;
+
+		if (("onhashchange" in window) && (!(/MSIE (\d+\.\d+);/.test(navigator.userAgent)))) {
+			window.onhashchange = function () {
+				parseParams(window.location.hash, params);
+				pano.openNext('{' + params.startNode + '}', params.startView);
+			}
+		} else {
+			var lastHash = window.location.hash;
+			window.setInterval(function () {
+				if (window.location.hash != lastHash) {
+					lastHash = window.location.hash;
+					parseParams(window.location.hash, params);
+					pano.openNext('{' + params.startNode + '}', params.startView);
+				}
+			}, 100);
+		}
+<?ggs } ?>
+			// create the panorama player with the container
+			pano=new pano2vrPlayer("container");
+<?ggs	if (flagParseAnchor) {  ?>
+			pano.startNode = startNode;
+			pano.startView = startView;
+<?ggs 	}  ?>
+<?ggs	if (flagCacheBust) {  
+			document.writeln('\t\t\tpano.setQueryParameter("' + cacheBust  + '")');
+		}
+?>
+<?ggs 	if (outputskinfile!="") { ?>
+			// add the skin object
+			skin=new pano2vrSkin(pano);
+<?ggs 	}
+		if (outputvrskinfile) { ?>
+			// add the vrskin object
+			vrskin=new pano2vrVrSkin(pano);
+<?ggs 	} ?>
+			// load the configuration
+<?ggs
+			if ((flagJsxml) && (formvalue["_gg_panorama"])) {
+				panostr=document.encode(formvalue["_gg_panorama"].toString(),true);
+				panostr=panostr.split("'").join("&#39;"); // workaround for .replace
+				panostr=panostr.split("\n").join("';\n\t\t\tpanorama+='");
+?>
+			panorama='<?ggs document.write(panostr); ?>';
+			pano.readConfigString(panorama);
+<?ggs
+			} else {
+				document.addfile(document.expandOutputFilename(outputfile));
+?>
+			window.addEventListener("load", function() {
+				pano.readConfigUrlAsync("<?ggs document.write(outputfile + qCacheBust); ?>");
+			});
+			if (window.navigator.userAgent.match(/Safari/i)) {
+				// fix for white borders, rotation on iPhone
+				function iosHfix(e) {
+					window.scrollTo(0, 1);
+					var container=document.getElementById("container");
+					var oh=container.offsetHeight;
+					document.documentElement.style.setProperty('height', '100vh');
+					if (oh!=container.offsetHeight) {
+						container.style.setProperty('height',"100%");
+					} else {
+						container.style.setProperty('height',window.innerHeight+"px");
+					}
+					window.scrollTo(0, 0);
+					pano.setViewerSize(container.offsetWidth, container.offsetHeight);
+				};
+				setTimeout(iosHfix,0);
+				setTimeout(iosHfix,100);
+				window.addEventListener("resize", function() {
+					setTimeout(iosHfix,0);
+					// hide toolbar on iPad happens with a delay
+					setTimeout(iosHfix,500);
+					setTimeout(iosHfix,1000);
+					setTimeout(iosHfix,2000);
+				});
+			}
+<?ggs 	} ?>
+		</script>
+		<noscript>
+			<p><b>Please enable Javascript!</b></p>
+		</noscript>
+<!-- - - - - - - 8<- - - - - - cut here - - - - - 8<- - - - - - - -->
+	</body>
+</html>
+<?ggs
+	if (flagGGInfo) {
+		document.createutf8file("gginfo.json", JSON.stringify(configobj,null,"\t"));
+	}
+?>

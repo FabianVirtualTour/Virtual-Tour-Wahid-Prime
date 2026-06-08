@@ -1,0 +1,131 @@
+<?ggf
+	form.addOutputFormat("Garden Gnome Package (.ggpkg)","ggpkg");	
+	form.addText("<b>Garden Gnome Package</b>");
+	form.addText('Find out more at <a href="http://ggnome.com/ggpkg">http://ggnome.com/ggpkg</a>.');
+	form.addLine();
+	form.addFileNameInput("css","Include external CSS file","Cascading Style Sheet","Style Sheet (*.css)");
+?>
+<?ggs
+	var configobj={ version: 1.0, type: 'panorama', external:{ js:[], css:[] }, skin:{}, vrskin: {}};
+	var d=new Date();
+	configobj.creationdate=d.toISOString();
+	document.zipoutput("index.html");
+	
+	for(var key in formvalue["_gg_filelist"]) {
+		var fn;
+		fn=formvalue["_gg_filelist"][key];
+		if (fn!=outputfile) { // we include the output file later on
+			document.addfile(document.expandOutputFilename(fn),fn);
+		}
+	}
+	if (formvalue["_gg_panorama"]) {
+		str=formvalue["_gg_panorama"].toString();
+		document.createutf8file("pano.xml",str);
+	} else {
+		document.addfile(document.expandOutputFilename(outputfile),"pano.xml",false);
+	}
+	configobj.configuration='pano.xml';
+	configobj.player={ js: 'pano2vr_player.js', version: formvalue["_gg_pano2vr_version"] };
+	if (formvalue["_gg_skin"]) {
+		skinstr=formvalue["_gg_skin"].toString();
+		document.createfile('skin.xml',skinstr);
+		configobj.skin.xml='skin.xml';
+	}
+	document.addPreviewImage("preview.jpg",output.windowWidth,output.windowHeight);
+	configobj.preview={ img:'preview.jpg', width: output.windowWidth,height: output.windowHeight };
+
+?>
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+		<title><?ggs document.write(document.encode(document.removeTags(document.expandVariables(config.userdata.title)))); ?></title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, minimal-ui" />
+		<style type="text/css" title="Default">
+			/* fullscreen */
+			html {
+				height:100%;
+			}
+			body {
+				height:100%;
+				margin: 0px;
+				overflow:hidden; /* disable scrollbars */
+			}
+			/* fix for scroll bars on webkit & >= Mac OS X Lion */ 
+			::-webkit-scrollbar {
+				background-color: rgba(0,0,0,0.5);
+				width: 0.75em;
+				height: 0.75em;
+			}
+			::-webkit-scrollbar-thumb {
+    			background-color:  rgba(255,255,255,0.5);
+			}
+		</style>	
+<?ggs
+	if (formvalue['css']!='') {
+		document.addfile(document.expandFilename(formvalue["css"]),"styles.css");
+		document.writeln('\t\t<link href="styles.css" rel="stylesheet">');
+	}
+?>
+	</head>
+	<body>
+	<!-- -----------8<----------- cut here -----------8<----------- --> 
+		<script type="text/javascript" src="pano2vr_player.js">
+		</script>
+<?ggs 
+	if (typeof outputskinfile === 'undefined') {
+		outputskinfile = "skin.js";
+	}
+	if (output.skinFile!="") {
+		configobj.skin.js="skin.js";
+		document.addfile(document.expandOutputFilename(outputskinfile),"skin.js");
+?>
+		<script type="text/javascript" src="skin.js">
+		</script>
+<?ggs 
+	}
+	if ((output.webvr.enabled) && (outputvrskinfile)) {
+		configobj.vrskin.js="skin_vr.js";
+		document.addfile(document.expandOutputFilename(outputvrskinfile),"skin_vr.js");
+?>
+		<script type="text/javascript" src="skin_vr.js">
+		</script>
+<?ggs 
+	}
+	for(var key in formvalue["_gg_external_css"]) {
+		configobj.external.css.push(formvalue["_gg_external_css"][key]);
+		document.writeln('\t\t<link rel="stylesheet" href="' + formvalue["_gg_external_css"][key] + '"/>');
+	} ?>
+
+<?ggs
+	for(var key in formvalue["_gg_external_js"]) {
+		configobj.external.js.push(formvalue["_gg_external_js"][key]);
+		document.writeln('\t\t<script src="' + formvalue["_gg_external_js"][key] + '"></script>');
+	} ?>
+
+		<div id="container" style="width:100%;height:100%;">
+		Loading...
+		</div>
+		<script type="text/javascript">
+			// create the panorama player with the container
+			pano=new pano2vrPlayer("container");
+<?ggs 	
+		if (output.skinFile!="") { 
+?>
+			// add the skin object
+			skin=new pano2vrSkin(pano);
+<?ggs 	} ?>
+			// load the configuration
+			window.addEventListener("load", function() {
+				pano.readConfigUrlAsync("pano.xml");
+			});
+		</script>
+		<noscript>
+			<p><b>Please enable Javascript!</b></p>
+		</noscript>
+	<!-- -----------8<----------- cut here -----------8<----------- --> 
+	</body>
+</html>
+<?ggs
+	document.createutf8file("gginfo.json", JSON.stringify(configobj,null,"\t"));
+?>
